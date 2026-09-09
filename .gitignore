@@ -27,6 +27,7 @@ Thumbs.db
 .idea/
 
 # Generated artifacts
+work/
 docs/screenshots/*.png
 docs/screenshots/*.gif
 !docs/screenshots/.gitkeep
