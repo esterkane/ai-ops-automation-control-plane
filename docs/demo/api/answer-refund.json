@@ -1,0 +1,32 @@
+{
+  "answer": "Based on the internal knowledge base, here is what the most relevant sources say: SupportBrain Product FAQ What is SupportBrain? SupportBrain is a self-hosted knowledge assistant that answers questions using your own documents. It runs entirely on your infrastructure; no data leaves your network. How do refunds work? Customers on a monthly plan can request a full refund within 14 days of purchase. Annual plans are refundable on a pro-rata basis for the unused months. To request a refund, contact support with your invoice number; refunds are processed within five business days to the original payment method. What are the supported file types for ingestion? SupportBrain… (sources: [1], [2], [3], [4])",
+  "citations": [
+    {
+      "source": "product_faq.md",
+      "chunk_id": 3,
+      "title": "SupportBrain Product FAQ",
+      "score": 0.016393
+    },
+    {
+      "source": "product_faq.md",
+      "chunk_id": 4,
+      "title": "SupportBrain Product FAQ",
+      "score": 0.016129
+    },
+    {
+      "source": "handbook.md",
+      "chunk_id": 2,
+      "title": "Northwind Holdings Employee Handbook",
+      "score": 0.015873
+    },
+    {
+      "source": "handbook.md",
+      "chunk_id": 1,
+      "title": "Northwind Holdings Employee Handbook",
+      "score": 0.015625
+    }
+  ],
+  "outcome": "answered",
+  "low_confidence": false,
+  "confidence": 0.75
+}

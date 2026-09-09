@@ -70,15 +70,32 @@ def test_answer_in_domain_has_citations_and_is_confident(knowledge_base: None) -
     resp = client.post("/answer", json={"query": "How many vacation days do employees get?"})
     assert resp.status_code == 200
     body = resp.json()
+    assert body["outcome"] == "answered"
     assert body["citations"], "every answer must carry citations"
     assert body["low_confidence"] is False
     assert body["confidence"] >= 0.35
 
 
-def test_answer_off_topic_is_low_confidence(knowledge_base: None) -> None:
+def test_answer_in_domain_knowledge_gap_is_escalated(knowledge_base: None) -> None:
+    resp = client.post(
+        "/answer", json={"query": "Can SupportBrain connect to Salesforce?"}
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["outcome"] == "escalated"
+    assert body["low_confidence"] is True
+    assert body["citations"] == []
+    assert "human reviewer" in body["answer"]
+
+
+def test_answer_off_topic_is_refused_without_escalation(knowledge_base: None) -> None:
     resp = client.post(
         "/answer", json={"query": "What is the boiling point of mercury on Jupiter?"}
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert body["low_confidence"] is True
+    assert body["outcome"] == "off_topic"
+    assert body["low_confidence"] is False
+    assert body["citations"] == []
+    assert "outside that scope" in body["answer"]
+    assert "refund" not in body["answer"].lower()

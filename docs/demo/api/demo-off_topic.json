@@ -1,0 +1,15 @@
+{
+  "question": "What is the boiling point of mercury on Jupiter?",
+  "response": {
+    "status": "refused",
+    "outcome": "off_topic",
+    "message": "I can only help with SupportBrain product questions and Northwind workplace policies. This question is outside that scope.",
+    "confidence": 0.298142
+  },
+  "evidence": {
+    "execution_id": 11,
+    "execution_status": "success",
+    "tickets_created": 0,
+    "slack_delivered": false
+  }
+}

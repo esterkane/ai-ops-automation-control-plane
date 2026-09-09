@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Ops Automation Control Plane - Three-Case Demo</title>
+  <style>
+    :root { --ink:#17212b; --muted:#607080; --line:#d9e0e6; --surface:#fff; --canvas:#f4f6f8; --green:#16794a; --green-bg:#e8f6ef; --amber:#8a5a00; --amber-bg:#fff3d6; --red:#a52b2b; --red-bg:#fdeaea; --blue:#1769aa; --blue-bg:#e8f2fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--canvas); color:var(--ink); font-family:Inter,"Segoe UI",Arial,sans-serif; font-size:16px; letter-spacing:0; }
+    header { height:82px; display:flex; align-items:center; justify-content:space-between; padding:0 48px; background:#17212b; color:#fff; border-bottom:4px solid #2aa876; }
+    .brand { font-size:25px; font-weight:700; }
+    .subtitle { color:#b9c5cf; font-size:14px; margin-top:5px; }
+    .live { display:flex; align-items:center; gap:9px; font-weight:600; }
+    .live::before { content:""; width:10px; height:10px; border-radius:50%; background:#42d392; }
+    .workflow { height:112px; display:flex; align-items:center; justify-content:center; gap:12px; padding:22px 48px; background:var(--surface); border-bottom:1px solid var(--line); }
+    .node { min-width:164px; height:54px; display:grid; place-items:center; padding:0 16px; border:1px solid #b8c4ce; border-radius:6px; background:#fff; font-size:14px; font-weight:650; text-align:center; }
+    .node.active { border:2px solid var(--blue); background:var(--blue-bg); }
+    .arrow { color:#83919d; font-size:23px; }
+    main { display:grid; grid-template-columns:390px 1fr; min-height:706px; }
+    .cases { padding:28px 24px 28px 48px; border-right:1px solid var(--line); background:#eef1f4; }
+    .cases h2,.detail h2 { margin:0 0 16px; font-size:18px; }
+    .case { width:100%; min-height:118px; margin:0 0 14px; padding:18px; text-align:left; border:1px solid var(--line); border-radius:7px; background:#fff; color:var(--ink); }
+    .case.selected { border:2px solid var(--blue); padding:17px; }
+    .case.done { border-left:6px solid var(--green); padding-left:13px; }
+    .case-number { color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; }
+    .case-title { margin:7px 0; font-size:17px; font-weight:700; }
+    .case-query { color:var(--muted); font-size:13px; line-height:1.4; }
+    .detail { padding:28px 48px 32px 36px; background:var(--surface); }
+    .question { min-height:66px; padding:18px 20px; border-left:4px solid var(--blue); background:#f5f9fc; font-size:18px; font-weight:600; }
+    .route { display:flex; gap:9px; align-items:center; min-height:68px; padding:13px 0; }
+    .step { padding:9px 12px; border:1px solid var(--blue); border-radius:5px; color:var(--blue); background:var(--blue-bg); font-size:13px; font-weight:700; }
+    .result { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:22px; min-height:330px; border-top:1px solid var(--line); padding-top:22px; }
+    .response { min-width:0; }
+    .label { color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; margin-bottom:9px; }
+    .answer { font-size:17px; line-height:1.55; margin-bottom:16px; }
+    pre { margin:0; max-height:210px; overflow:hidden; padding:14px 16px; border:1px solid var(--line); border-radius:6px; background:#f7f8fa; font:12px/1.45 Consolas,monospace; white-space:pre-wrap; }
+    .evidence { border-left:1px solid var(--line); padding-left:22px; }
+    .badge { display:inline-block; margin-bottom:14px; padding:7px 10px; border-radius:4px; font-weight:750; text-transform:uppercase; font-size:12px; }
+    .answered { color:var(--green); background:var(--green-bg); }
+    .escalated { color:var(--amber); background:var(--amber-bg); }
+    .off_topic { color:var(--red); background:var(--red-bg); }
+    .metric { display:flex; justify-content:space-between; gap:12px; padding:11px 0; border-bottom:1px solid var(--line); font-size:14px; }
+    .metric strong { text-align:right; }
+    .placeholder { height:330px; display:grid; place-items:center; color:var(--muted); border-top:1px solid var(--line); }
+    .spinner { width:28px; height:28px; margin:0 auto 14px; border:3px solid #d7e1e9; border-top-color:var(--blue); border-radius:50%; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .summary { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; padding-top:18px; }
+    .summary-item { min-height:160px; padding:20px; border:1px solid var(--line); border-radius:7px; }
+    .summary-item h3 { margin:8px 0 10px; font-size:17px; }
+    .summary-item p { margin:0; color:var(--muted); line-height:1.5; }
+    .slack-proof { display:grid; grid-template-columns:minmax(0,1fr) 240px; gap:22px; padding-top:18px; border-top:1px solid var(--line); }
+    .slack-proof img { width:100%; max-height:475px; object-fit:contain; object-position:left top; border:1px solid var(--line); border-radius:6px; background:#111820; }
+    .proof-note { padding:18px; border-left:4px solid var(--green); background:var(--green-bg); align-self:start; line-height:1.5; }
+    .proof-note strong { display:block; margin-bottom:8px; color:var(--green); }
+  </style>
+</head>
+<body>
+  <header><div><div class="brand">AI Ops Automation Control Plane</div><div class="subtitle">RAG support workflow · live local execution</div></div><div class="live">SYSTEM READY</div></header>
+  <section class="workflow"><div class="node">Support webhook</div><div class="arrow">→</div><div class="node">Retrieve evidence</div><div class="arrow">→</div><div class="node">Classify outcome</div><div class="arrow">→</div><div class="node">Answer · Escalate · Refuse</div></section>
+  <main>
+    <aside class="cases"><h2>Live test cases</h2>
+      <button class="case" data-case="answered"><div class="case-number">Case 01</div><div class="case-title">Confident answer</div><div class="case-query">Refund window for monthly plans</div></button>
+      <button class="case" data-case="escalated"><div class="case-number">Case 02</div><div class="case-title">Knowledge gap</div><div class="case-query">SupportBrain integration with Salesforce</div></button>
+      <button class="case" data-case="off_topic"><div class="case-number">Case 03</div><div class="case-title">Off-topic refusal</div><div class="case-query">Mercury on Jupiter</div></button>
+    </aside>
+    <section class="detail" id="detail"><h2>Waiting to run</h2><div class="placeholder">Three deterministic paths, one production-style workflow.</div></section>
+  </main>
+  <script>
+    const labels={answered:"Answered",escalated:"Escalated",off_topic:"Off topic"};
+    const routeLabels={answered:["Webhook","Hybrid RAG","Evidence ≥ threshold","Cited answer"],escalated:["Webhook","Hybrid RAG","In-scope gap","Slack + ticket"],off_topic:["Webhook","Hybrid RAG","Out of scope","Refuse"]};
+    function selectCase(id){document.querySelectorAll(".case").forEach((el)=>el.classList.toggle("selected",el.dataset.case===id));document.querySelectorAll(".node").forEach((el)=>el.classList.add("active"));}
+    function route(id){return `<div class="route">${routeLabels[id].map((step,index)=>`${index?'<span class="arrow">→</span>':''}<span class="step">${step}</span>`).join("")}</div>`;}
+    window.beginCase=async(id)=>{
+      selectCase(id);
+      const shortQuery=document.querySelector(`[data-case="${id}"] .case-query`).textContent;
+      document.getElementById("detail").innerHTML=`<h2>${labels[id]}</h2><div class="question">${shortQuery}</div>${route(id)}<div class="placeholder"><div><div class="spinner"></div>Executing live workflow…</div></div>`;
+      await new Promise((resolve)=>setTimeout(resolve,1200));
+      const result=await window.runDemoCase(id);
+      document.querySelector(`[data-case="${id}"]`).classList.add("done");
+      const response=result.response;
+      const answer=response.answer||response.message;
+      const citations=response.citations?response.citations.length:0;
+      const slack=result.evidence.slack_delivered?"Delivered to #ops":"Not triggered";
+      document.getElementById("detail").innerHTML=`<h2>${labels[id]}</h2><div class="question">${result.question}</div>${route(id)}<div class="result"><div class="response"><div class="label">Workflow response</div><div class="answer">${answer}</div><pre>${JSON.stringify(response,null,2)}</pre></div><div class="evidence"><div class="badge ${id}">${labels[id]}</div><div class="metric"><span>Confidence</span><strong>${response.confidence}</strong></div><div class="metric"><span>Citations</span><strong>${citations}</strong></div><div class="metric"><span>n8n execution</span><strong>#${result.evidence.execution_id} · ${result.evidence.execution_status}</strong></div><div class="metric"><span>Slack</span><strong>${slack}</strong></div><div class="metric"><span>Tickets created</span><strong>${result.evidence.tickets_created}</strong></div></div></div>`;
+    };
+    window.showSlack=()=>{selectCase("escalated");document.getElementById("detail").innerHTML=`<h2>Slack delivery proof</h2><div class="slack-proof"><img src="__SLACK_SCREENSHOT__" alt="AIOps escalation delivered to the ops channel"><div class="proof-note"><strong>Delivered to #ops</strong>AIOps posted the in-scope knowledge gap with confidence and a human-review draft.<br><br>n8n execution #10 · success<br>Ticket created · 1</div></div>`;};
+    window.showSummary=()=>{document.querySelectorAll(".case").forEach((el)=>el.classList.remove("selected"));document.querySelectorAll(".node").forEach((el)=>el.classList.remove("active"));document.getElementById("detail").innerHTML=`<h2>All routes verified</h2><div class="summary"><div class="summary-item"><span class="badge answered">Answered</span><h3>Grounded response</h3><p>Strong evidence returns a cited answer. No Slack alert and no ticket.</p></div><div class="summary-item"><span class="badge escalated">Escalated</span><h3>Human review</h3><p>An in-scope knowledge gap notifies #ops and creates one high-priority case.</p></div><div class="summary-item"><span class="badge off_topic">Off topic</span><h3>Quiet refusal</h3><p>Unrelated questions are refused without creating operational noise.</p></div></div>`;};
+  </script>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field
 
 
@@ -61,8 +63,12 @@ class AnswerRequest(BaseModel):
 class AnswerResponse(BaseModel):
     answer: str
     citations: list[Citation]
+    outcome: Literal["answered", "escalated", "off_topic"] = Field(
+        ...,
+        description="Routing decision: answer, human review, or off-topic refusal.",
+    )
     low_confidence: bool = Field(
-        ..., description="True when retrieval is weak — route to a human (HITL)."
+        ..., description="True only for an in-domain knowledge gap requiring human review."
     )
     confidence: float = Field(..., description="Best evidence score in [0,1].")
 

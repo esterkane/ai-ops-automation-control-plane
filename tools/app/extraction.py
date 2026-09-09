@@ -14,7 +14,7 @@ from __future__ import annotations
 import io
 import json
 import re
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import httpx
 
@@ -77,7 +77,7 @@ def parse_date(value: str | None) -> str | None:
     value = value.strip()
     for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y"):
         try:
-            return datetime.strptime(value, fmt).date().isoformat()
+            return datetime.strptime(value, fmt).replace(tzinfo=UTC).date().isoformat()
         except ValueError:
             continue
     # Already ISO-ish?

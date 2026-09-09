@@ -16,10 +16,10 @@ import pytest
 os.environ["EMBEDDING_PROVIDER"] = "local"
 os.environ["LLM_PROVIDER"] = "local"
 
-from app import db  # noqa: E402
-from app.config import get_settings  # noqa: E402
-from app.models import IngestDocument, IngestRequest  # noqa: E402
-from app.service import ingest_documents  # noqa: E402
+from app import db
+from app.config import get_settings
+from app.models import IngestDocument, IngestRequest
+from app.service import ingest_documents
 
 _FIXTURE_KB = [
     IngestDocument(
@@ -35,7 +35,7 @@ _FIXTURE_KB = [
         source="test_faq",
         title="Test FAQ",
         text=(
-            "Refunds are available within 14 days of purchase. Contact support "
+            "SupportBrain refunds are available within 14 days of purchase. Contact support "
             "with your invoice number to request a refund to the original card."
         ),
         metadata={"category": "product"},

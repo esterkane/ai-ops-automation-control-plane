@@ -12,6 +12,8 @@ The /extract document endpoint is added in Prompt 3.
 
 from __future__ import annotations
 
+from typing import Annotated
+
 import psycopg
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
@@ -68,9 +70,9 @@ def ingest(req: IngestRequest) -> IngestResponse:
 
 @app.post("/ingest/file", response_model=IngestResponse, tags=["rag"])
 async def ingest_file(
-    file: UploadFile = File(...),
-    source: str | None = Form(default=None),
-    title: str | None = Form(default=None),
+    file: Annotated[UploadFile, File()],
+    source: Annotated[str | None, Form()] = None,
+    title: Annotated[str | None, Form()] = None,
 ) -> IngestResponse:
     """Ingest a single uploaded file (.pdf extracted with pypdf, else decoded as UTF-8)."""
     data = await file.read()
@@ -99,7 +101,7 @@ def search(req: SearchRequest) -> SearchResponse:
 
 @app.post("/answer", response_model=AnswerResponse, tags=["rag"])
 def answer(req: AnswerRequest) -> AnswerResponse:
-    """Answer strictly from retrieved context; flag low confidence for HITL escalation."""
+    """Answer, escalate an in-scope gap, or refuse an off-topic question."""
     try:
         return service.answer(req)
     except psycopg.OperationalError as exc:
@@ -107,7 +109,7 @@ def answer(req: AnswerRequest) -> AnswerResponse:
 
 
 @app.post("/extract", response_model=ExtractResponse, tags=["documents"])
-async def extract(file: UploadFile = File(...)) -> ExtractResponse:
+async def extract(file: Annotated[UploadFile, File()]) -> ExtractResponse:
     """Extract structured fields from an invoice/form PDF and persist valid invoices."""
     data = await file.read()
     name = file.filename or "upload"

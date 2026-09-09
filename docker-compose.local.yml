@@ -1,0 +1,22 @@
+services:
+  postgres:
+    container_name: aiops-local-postgres
+    volumes:
+      - postgres_data_local:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+
+  n8n:
+    container_name: aiops-local-n8n
+    volumes:
+      - n8n_data_local:/home/node/.n8n
+      - ./workflows:/workflows:ro
+
+  tools:
+    container_name: aiops-local-tools
+    volumes:
+      - ./tools:/app
+      - ./workflows:/workflows:ro
+
+volumes:
+  postgres_data_local:
+  n8n_data_local:

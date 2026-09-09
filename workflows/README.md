@@ -7,7 +7,7 @@ persistence, notifications, and scheduling.
 | Workflow | Trigger | What it does | Doc |
 |---|---|---|---|
 | [`inbound-triage-agent.json`](inbound-triage-agent.json) | Webhook `POST /webhook/inbound` | Classify a message (lead/support/invoice/hr) and route it. | [doc](inbound-triage-agent.md) |
-| [`rag-support-agent.json`](rag-support-agent.json) | Webhook `POST /webhook/support` | Cited RAG answer; escalate to a human when confidence is low. | [doc](rag-support-agent.md) |
+| [`rag-support-agent.json`](rag-support-agent.json) | Webhook `POST /webhook/support` | Answer, escalate an in-scope gap, or refuse an off-topic query. | [doc](rag-support-agent.md) |
 | [`ops-daily-report.json`](ops-daily-report.json) | Schedule (daily 08:00) | Aggregate 24h ops data → AI summary → Slack + Gmail. | [doc](ops-daily-report.md) |
 
 ## Importing

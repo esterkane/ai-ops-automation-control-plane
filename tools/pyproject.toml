@@ -26,6 +26,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+lint.ignore = ["EXE002"]
 
 [tool.mypy]
 python_version = "3.11"

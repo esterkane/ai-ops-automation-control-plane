@@ -16,6 +16,7 @@ htmlcov/
 
 # Node / n8n local
 node_modules/
+docs/demo/videos/page@*.webm
 
 # OS
 .DS_Store

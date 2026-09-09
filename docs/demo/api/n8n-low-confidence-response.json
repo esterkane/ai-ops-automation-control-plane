@@ -1,0 +1,6 @@
+{
+  "status": "escalated",
+  "outcome": "escalated",
+  "message": "Routed to a human reviewer.",
+  "confidence": 0.333333
+}

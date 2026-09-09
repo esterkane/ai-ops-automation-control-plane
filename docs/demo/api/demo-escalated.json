@@ -1,0 +1,15 @@
+{
+  "question": "Can SupportBrain connect to Salesforce?",
+  "response": {
+    "status": "escalated",
+    "outcome": "escalated",
+    "message": "Routed to a human reviewer.",
+    "confidence": 0.333333
+  },
+  "evidence": {
+    "execution_id": 10,
+    "execution_status": "success",
+    "tickets_created": 1,
+    "slack_delivered": true
+  }
+}

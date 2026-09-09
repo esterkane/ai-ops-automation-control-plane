@@ -7,8 +7,9 @@ as ``'[..]'::vector`` string literals so we don't depend on a numpy adapter.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from contextlib import contextmanager
-from typing import Any, Iterator
+from typing import Any
 
 import psycopg
 

@@ -2,14 +2,26 @@
 
 [![CI](https://github.com/esterkane/ai-ops-automation-control-plane/actions/workflows/ci.yml/badge.svg)](https://github.com/esterkane/ai-ops-automation-control-plane/actions/workflows/ci.yml)
 
-A self-hosted, on-premises AI workflow automation suite. It pairs **n8n** (visual
-workflow orchestration) with a **FastAPI tools microservice** for the custom AI
-logic — Retrieval-Augmented Generation over an internal knowledge base, document
-extraction, and embeddings — backed by **Postgres 16 + pgvector**.
+A self-hosted AI operations control plane that runs **n8n** workflows against a
+**FastAPI + pgvector** knowledge service. It produces grounded answers with
+citations, escalates in-scope knowledge gaps to Slack and Postgres, refuses
+off-topic requests without creating operational noise, and extracts structured
+data from business documents.
 
-> Status: **complete** — infra, RAG knowledge base, document extraction, n8n
-> workflows, and portfolio docs (Prompts 1–5). See the [case study](CASE-STUDY.md)
-> and [security notes](SECURITY.md).
+The stack runs locally with deterministic fallbacks, so the API, workflow routing,
+and tests work without external AI credentials. OpenAI and Anthropic are optional
+providers for production-style embeddings and responses.
+
+## Demo
+
+[![Three-case RAG support workflow demo](docs/demo/images/three-case-demo-summary.png)](docs/demo/videos/three-case-workflow-demo.webm)
+
+**[Watch the 35-second end-to-end workflow demo](docs/demo/videos/three-case-workflow-demo.webm)**
+
+The recording exercises all three routing outcomes through the application: a
+grounded answer, an in-scope escalation that creates a review ticket and Slack
+notification, and an off-topic refusal with no side effects. See the
+[reproduction steps and captured evidence](docs/demo/README.md).
 
 ---
 
@@ -64,7 +76,7 @@ flowchart LR
 cp .env.example .env       # then edit secrets
 make up                    # build + start the stack
 make logs                  # tail logs
-make seed                  # load demo knowledge base (after Prompt 2)
+make seed                  # load the demo knowledge base
 make down                  # stop
 ```
 
@@ -72,7 +84,7 @@ make down                  # stop
 
 | What            | URL                              | Notes |
 |-----------------|----------------------------------|-------|
-| n8n editor      | http://localhost:5678            | Basic auth — `N8N_BASIC_AUTH_USER` / `N8N_BASIC_AUTH_PASSWORD` in `.env`. |
+| n8n editor      | http://localhost:5678            | Create the owner account on first launch; the login persists in the n8n data volume. |
 | Tools API       | http://localhost:8088            | Host port 8088 → container 8000. |
 | Tools API docs  | http://localhost:8088/docs       | Swagger UI. |
 | Tools health    | http://localhost:8088/health     | Liveness + provider check. |
@@ -94,7 +106,7 @@ knowledge base first (`make seed`), then:
 | `/ingest` | POST | Chunk + embed text documents, upsert into pgvector (idempotent per `source`). |
 | `/ingest/file` | POST | Same, for a single uploaded `.pdf`/`.txt`/`.md` file (`multipart/form-data`). |
 | `/search` | POST | **Hybrid** retrieval: pgvector cosine + Postgres full-text, fused with reciprocal rank fusion. |
-| `/answer` | POST | Answers **only** from retrieved context; returns citations + a `low_confidence` flag for human-in-the-loop escalation. |
+| `/answer` | POST | Returns `answered`, `escalated`, or `off_topic`; only in-scope knowledge gaps reach human review. |
 
 ```bash
 # Ask a question (cited answer + confidence)
@@ -107,14 +119,15 @@ curl -s -X POST http://localhost:8088/answer \
 {
   "answer": "... refund within 14 days of purchase ... (sources: [1], [2])",
   "citations": [{"source": "product_faq.md", "chunk_id": 12, "title": "...", "score": 0.0164}],
+  "outcome": "answered",
   "low_confidence": false,
   "confidence": 0.75
 }
 ```
 
-**Confidence** is the best of (vector cosine similarity, lexical term-coverage of the
-top evidence). Answers below `RAG_LOW_CONFIDENCE_THRESHOLD` (default `0.35`) set
-`low_confidence: true` — the signal the `rag-support-agent` n8n workflow routes on.
+**Confidence** is the best of vector cosine similarity and lexical term coverage.
+Below `RAG_LOW_CONFIDENCE_THRESHOLD` (default `0.35`), an in-scope question is
+`escalated`; an unrelated question is `off_topic` and refused without a ticket.
 
 ## Document extraction API
 
@@ -162,7 +175,7 @@ ai-ops-automation-control-plane/
 │   ├── app/                  # main, config, db, models, embeddings, llm, rag, extraction, service, seed
 │   ├── scripts/              # make_sample_invoices.py (generates fixture PDFs)
 │   └── tests/                # test_health, test_rag, test_extract (+ fixtures/, conftest)
-├── workflows/                # n8n workflow JSON exports (Prompt 4)
+├── workflows/                # importable n8n workflow JSON exports
 ├── docs/                     # diagrams, case study, security, screenshots
 └── .claude/skills/           # the 5 build skills for this project
 ```
@@ -181,18 +194,13 @@ ai-ops-automation-control-plane/
 | **API integration** | n8n HTTP Request nodes → FastAPI; Slack + Gmail nodes. |
 | **Reporting automation** | Scheduled [ops daily report](workflows/ops-daily-report.md) → Slack + email. |
 | **Notifications** | Slack `#ops` / `#hr` posts across workflows. |
-| **Human-in-the-loop** | `low_confidence` flag → escalate instead of guessing ([rag-support-agent](workflows/rag-support-agent.md)). |
+| **Human-in-the-loop** | Three-way routing answers grounded questions, escalates in-scope gaps, and refuses off-topic requests ([rag-support-agent](workflows/rag-support-agent.md)). |
 | **Self-hosting / security** | On-prem Docker Compose, gitignored secrets, localhost-bound DB — see [SECURITY.md](SECURITY.md). |
 
 For the full story — problem, before/after, and outcomes — see the [case study](CASE-STUDY.md).
 
-## Build skills
+## Project skills
 
-This repo ships with five Claude Code skills under `.claude/skills/` that build it
-out phase by phase. Invoke them in order:
-
-1. `/scaffold-infra` — Prompt 1: compose stack, DB init, FastAPI stub, env, Makefile (✅ done).
-2. `/rag-knowledge-base` — Prompt 2: /ingest, /search (hybrid + RRF), /answer with citations (✅ done).
-3. `/document-extraction` — Prompt 3: /extract invoices to structured JSON (✅ done).
-4. `/n8n-workflows` — Prompt 4: three importable workflow JSON files + docs (✅ done).
-5. `/portfolio-docs` — Prompt 5: README, case study, security doc, screenshot plan (✅ done).
+The repo includes reusable Claude Code skills under `.claude/skills/` for
+scaffolding the infrastructure, building the RAG service, adding document
+extraction and n8n workflows, and producing portfolio documentation.

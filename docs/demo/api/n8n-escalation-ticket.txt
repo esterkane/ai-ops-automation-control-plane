@@ -1,0 +1,5 @@
+id: 3
+subject: Knowledge gap: Can SupportBrain connect to Salesforce?
+channel: rag-support
+priority: high
+status: open

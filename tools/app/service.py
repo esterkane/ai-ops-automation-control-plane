@@ -20,6 +20,14 @@ from app.models import (
 
 # Fields whose absence means the extraction needs a human to review it.
 _EXPECTED_INVOICE_FIELDS = ("vendor", "invoice_number", "invoice_date", "currency", "total")
+_LOW_CONFIDENCE_ANSWER = (
+    "I don't have enough information in the knowledge base to answer that confidently. "
+    "I've routed this to a human reviewer."
+)
+_OFF_TOPIC_ANSWER = (
+    "I can only help with SupportBrain product questions and Northwind workplace policies. "
+    "This question is outside that scope."
+)
 
 
 def ingest_documents(req: IngestRequest) -> IngestResponse:
@@ -110,17 +118,32 @@ def search(req: SearchRequest) -> SearchResponse:
 def answer(req: AnswerRequest) -> AnswerResponse:
     hits, confidence = _retrieve(req.query, req.top_k)
     threshold = get_settings().rag_low_confidence_threshold
-    low_confidence = confidence < threshold
+    lexical_relevance = max(
+        (rag.term_coverage(req.query, hit.content) for hit in hits),
+        default=0.0,
+    )
+    off_topic = confidence < threshold and lexical_relevance == 0.0
+    low_confidence = confidence < threshold and not off_topic
 
     contexts = [{"source": h.source, "title": h.title, "content": h.content} for h in hits]
-    text = llm.generate_answer(req.query, contexts)
-    citations = [
+    if off_topic:
+        outcome = "off_topic"
+        text = _OFF_TOPIC_ANSWER
+    elif low_confidence:
+        outcome = "escalated"
+        text = _LOW_CONFIDENCE_ANSWER
+    else:
+        outcome = "answered"
+        text = llm.generate_answer(req.query, contexts)
+
+    citations = [] if outcome != "answered" else [
         Citation(source=h.source, chunk_id=h.chunk_id, title=h.title, score=h.score)
         for h in hits
     ]
     return AnswerResponse(
         answer=text,
         citations=citations,
+        outcome=outcome,
         low_confidence=low_confidence,
         confidence=confidence,
     )
